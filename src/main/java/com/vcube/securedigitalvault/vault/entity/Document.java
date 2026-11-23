@@ -2,6 +2,7 @@ package com.vcube.securedigitalvault.vault.entity;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -24,12 +25,25 @@ public class Document {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
+
+	@Column(nullable = false)
 	private Long ownerId;
+
+	@Column(nullable = false, length = 255)
 	private String originalName;
+
+	@Column(nullable = false, length = 100)
 	private String storedName;
+
+	@Column(nullable = false, length = 100)
 	private String contentType;
+
+	@Column(nullable = false)
 	private long fileSize;
+
+	@Column(nullable = false, length = 500)
 	private String storagePath;
+
 	private LocalDateTime createdAt;
 	private LocalDateTime updatedAt;
 
