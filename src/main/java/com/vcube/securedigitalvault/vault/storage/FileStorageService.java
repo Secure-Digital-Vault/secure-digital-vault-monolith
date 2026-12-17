@@ -140,6 +140,7 @@ public class FileStorageService {
     }
 
     // Resolve a relative database path safely
+//    helper method
     private Path resolvePath(String relativePath) {
 
         if (relativePath == null || relativePath.isBlank()) {

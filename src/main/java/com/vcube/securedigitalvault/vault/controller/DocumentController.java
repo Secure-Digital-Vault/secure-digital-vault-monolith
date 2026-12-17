@@ -35,6 +35,9 @@ public class DocumentController {
 
 	// Upload document
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+//	'consumes' specifies the request’s expected Content-Type
+//	If a request uses a different content type, Spring may reject it as unsupported
+//	The method can access uploaded files and other fields using parameters such as MultipartFile, @RequestParam, or @RequestPart
 	public ResponseEntity<DocumentResponse> uploadDocument(@RequestParam("ownerId") Long ownerId,
 			@RequestParam("file") MultipartFile file) {
 

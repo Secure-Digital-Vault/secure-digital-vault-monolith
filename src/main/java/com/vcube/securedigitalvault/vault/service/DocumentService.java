@@ -38,6 +38,7 @@ public class DocumentService {
 	public DocumentResponse uploadDocument(Long ownerId, MultipartFile file) {
 
 		// Verify that the owner exists
+//		if it didn't exist an exception is thrown
 		userService.getUserById(ownerId);
 
 		// Validate uploaded file

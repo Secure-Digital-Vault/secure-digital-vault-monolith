@@ -3,6 +3,7 @@ package com.vcube.securedigitalvault.vault.storage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,9 @@ import org.springframework.web.server.ResponseStatusException;
 public class FileValidationService {
 
     private final long maxFileSizeBytes;
+    
+    private static final Set<String> ALLOWED_EXTENSIONS =
+            Set.of(".pdf", ".png", ".jpg", ".jpeg");
 
     public FileValidationService(
             @Value("${app.file-storage.max-file-size-bytes:10485760}")
@@ -50,19 +54,30 @@ public class FileValidationService {
                     "File extension is missing");
         }
 
-        String extension = originalName.substring(dotIndex).toLowerCase();
+        String extension = originalName.substring(dotIndex).toLowerCase(java.util.Locale.ROOT);
+        
+     // Check whether the extension is supported
+        if (!ALLOWED_EXTENSIONS.contains(extension)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Unsupported file type. Allowed types: PDF, PNG and JPEG"
+            );
+        }
 
         try (InputStream inputStream = file.getInputStream()) {
 
             // Read the first 8 bytes for signature validation
+//        		magic bytes verification - Prevents attackers from uploading .exe renamed as .pdf
             byte[] header = inputStream.readNBytes(8);
 
             String contentType = detectContentType(header, extension);
 
+         // Extension is supported, but actual content is invalid
             if (contentType == null) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Unsupported or invalid file type");
+                        "File content does not match its extension or is corrupted"
+                );
             }
 
             return new ValidatedFile(
@@ -81,6 +96,7 @@ public class FileValidationService {
         }
     }
 
+//    helper method
     private String getSafeOriginalName(String originalFilename) {
 
         if (originalFilename == null || originalFilename.isBlank()) {
@@ -109,6 +125,7 @@ public class FileValidationService {
         return filename;
     }
 
+//    helper method
     private String detectContentType(byte[] header, String extension) {
 
         // PDF signature: %PDF-
