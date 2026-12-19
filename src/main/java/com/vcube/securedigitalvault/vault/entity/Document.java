@@ -7,17 +7,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "documents")
-@AllArgsConstructor
+@Table(name = "documents", indexes = {
+		@Index(name = "idx_documents_owner_created", columnList = "owner_id, created_at") })
 @NoArgsConstructor
 @Setter
 @Getter
@@ -26,31 +27,36 @@ public class Document {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(nullable = false)
+	@Column(name = "owner_id", nullable = false)
 	private Long ownerId;
 
-	@Column(nullable = false, length = 255)
+	@Column(name = "original_name", nullable = false, length = 255)
 	private String originalName;
 
-	@Column(nullable = false, length = 100)
+	@Column(name = "stored_name", nullable = false, length = 100)
 	private String storedName;
 
-	@Column(nullable = false, length = 100)
+	@Column(name = "content_type", nullable = false, length = 100)
 	private String contentType;
 
-	@Column(nullable = false)
+	@Positive(message = "File size must be positive")
+	@Column(name = "file_size", nullable = false)
 	private long fileSize;
 
-	@Column(nullable = false, length = 500)
+	@Column(name = "storage_path", nullable = false, length = 500)
 	private String storagePath;
 
+	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
+
+	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
 	@PrePersist
 	protected void onCreate() {
-		createdAt = LocalDateTime.now();
-		updatedAt = LocalDateTime.now();
+		LocalDateTime now = LocalDateTime.now();
+		createdAt = now;
+		updatedAt = now;
 	}
 
 	@PreUpdate

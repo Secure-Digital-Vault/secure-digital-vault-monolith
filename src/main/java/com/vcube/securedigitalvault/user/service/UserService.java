@@ -1,5 +1,6 @@
 package com.vcube.securedigitalvault.user.service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
@@ -27,23 +28,40 @@ public class UserService {
 		this.passwordEncoder = passwordEncoder;
 	}
 
+	private String normalizeUsername(String username) {
+		return username.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private String normalizeEmail(String email) {
+		return email.trim().toLowerCase(Locale.ROOT);
+	}
+
 	public UserResponse registerUser(UserRegistrationRequest request) {
+		String username = normalizeUsername(request.getUsername());
+		String email = normalizeEmail(request.getEmail());
+
 		// Check if username already exists
-		if (userRepository.existsByUsername(request.getUsername())) {
-			throw new UserNameAlreadyExistsException("Username already exists: " + request.getUsername());
+		if (userRepository.existsByUsername(username)) {
+			throw new UserNameAlreadyExistsException("Username already exists: " + username);
 		}
 
 		// Check if email already exists
-		if (userRepository.existsByEmail(request.getEmail())) {
-			throw new EmailAlreadyExistsException("Email already exists: " + request.getEmail());
+		if (userRepository.existsByEmail(email)) {
+			throw new EmailAlreadyExistsException("Email already exists: " + email);
+		}
+
+		if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Password must not exceed 72 UTF-8 bytes when BCrypt is used");
 		}
 
 		// BCryptPasswordEncoder.encode() returns a String (BCrypt hash format)
 		String passwordHash = passwordEncoder.encode(request.getPassword());
 
 		User user = new User();
-		user.setUsername(request.getUsername().trim());
-		user.setEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
+		user.setUsername(username);
+		user.setEmail(email);
 		user.setPassword(passwordHash);
 		user.setRole(Role.USER);
 
@@ -66,8 +84,8 @@ public class UserService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with id: " + id));
 
 //		Normalize incoming values
-		String username = request.getUsername().trim();
-		String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+		String username = normalizeUsername(request.getUsername());
+		String email = normalizeEmail(request.getEmail());
 
 		// Check username only if it has changed
 		if (!username.equals(user.getUsername()) && userRepository.existsByUsernameAndIdNot(username, id)) {

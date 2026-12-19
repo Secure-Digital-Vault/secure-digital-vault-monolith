@@ -12,14 +12,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
 @Table(name = "users")
-@AllArgsConstructor
 @NoArgsConstructor
 @Setter
 @Getter
@@ -28,10 +26,10 @@ public class User {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(nullable = false, unique = true, length = 50)
+	@Column(nullable = false, unique = true, length = 30)
 	private String username;
 
-	@Column(nullable = false, unique = true, length = 150)
+	@Column(nullable = false, unique = true, length = 254)
 	private String email;
 
 	@Column(nullable = false, length = 255)
@@ -42,14 +40,20 @@ public class User {
 	private Role role;
 
 //	@JsonProperty(defaultValue = "true")
+	@Column(nullable = false)
 	private boolean enabled = true;
+	
+	@Column(nullable = false, updatable = false)
 	private LocalDateTime createdAt;
+	
+	@Column(nullable = false)
 	private LocalDateTime updatedAt;
 
 	@PrePersist
 	protected void onCreate() {
-		createdAt = LocalDateTime.now();
-		updatedAt = LocalDateTime.now();
+		LocalDateTime now = LocalDateTime.now();
+        createdAt = now;
+        updatedAt = now;
 	}
 
 	@PreUpdate

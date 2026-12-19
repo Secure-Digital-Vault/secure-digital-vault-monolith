@@ -22,6 +22,12 @@ public class FileValidationService {
     public FileValidationService(
             @Value("${app.file-storage.max-file-size-bytes:10485760}")
             long maxFileSizeBytes) {
+    	
+    		if (maxFileSizeBytes <= 0) {
+            throw new IllegalArgumentException(
+                    "Maximum file size must be greater than zero"
+            );
+        }
 
         this.maxFileSizeBytes = maxFileSizeBytes;
     }
