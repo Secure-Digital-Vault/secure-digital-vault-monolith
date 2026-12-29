@@ -30,254 +30,154 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(GlobalExceptionHandler.class);
+	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // Username already exists
-    @ExceptionHandler(UserNameAlreadyExistsException.class)
-    public ResponseEntity<ApiErrorResponse> handleUsernameAlreadyExists(
-            UserNameAlreadyExistsException ex,
-            HttpServletRequest request) {
+	// Username already exists
+	@ExceptionHandler(UserNameAlreadyExistsException.class)
+	public ResponseEntity<ApiErrorResponse> handleUsernameAlreadyExists(UserNameAlreadyExistsException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                ex.getMessage(),
-                request
-        );
-    }
+		return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+	}
 
-    // Email already exists
-    @ExceptionHandler(EmailAlreadyExistsException.class)
-    public ResponseEntity<ApiErrorResponse> handleEmailAlreadyExists(
-            EmailAlreadyExistsException ex,
-            HttpServletRequest request) {
+	// Email already exists
+	@ExceptionHandler(EmailAlreadyExistsException.class)
+	public ResponseEntity<ApiErrorResponse> handleEmailAlreadyExists(EmailAlreadyExistsException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                ex.getMessage(),
-                request
-        );
-    }
+		return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+	}
 
-    // Request validation errors caused by @Valid
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleValidationErrors(
-            MethodArgumentNotValidException ex,
-            HttpServletRequest request) {
+	// Request validation errors caused by @Valid
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiErrorResponse> handleValidationErrors(MethodArgumentNotValidException ex,
+			HttpServletRequest request) {
 
-        Map<String, String> validationErrors = new LinkedHashMap<>();
+		Map<String, String> validationErrors = new LinkedHashMap<>();
 
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-                validationErrors.putIfAbsent(
-                        error.getField(),
-                        error.getDefaultMessage()
-                )
-        );
+		ex.getBindingResult().getFieldErrors()
+				.forEach(error -> validationErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
-        ex.getBindingResult().getGlobalErrors().forEach(error ->
-                validationErrors.putIfAbsent(
-                        "_global",
-                        error.getDefaultMessage()
-                )
-        );
+		ex.getBindingResult().getGlobalErrors()
+				.forEach(error -> validationErrors.putIfAbsent("_global", error.getDefaultMessage()));
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Request validation failed",
-                request,
-                validationErrors
-        );
-    }
+		return buildResponse(HttpStatus.BAD_REQUEST, "Request validation failed", request, validationErrors);
+	}
 
-    // Malformed JSON or unreadable request body
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiErrorResponse> handleUnreadableRequest(
-            HttpMessageNotReadableException ex,
-            HttpServletRequest request) {
+	// Malformed JSON or unreadable request body
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ApiErrorResponse> handleUnreadableRequest(HttpMessageNotReadableException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Request body is missing, malformed or contains invalid values",
-                request
-        );
-    }
+		return buildResponse(HttpStatus.BAD_REQUEST, "Request body is missing, malformed or contains invalid values",
+				request);
+	}
 
-    // Required request parameter is missing
-    @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ApiErrorResponse> handleMissingParameter(
-            MissingServletRequestParameterException ex,
-            HttpServletRequest request) {
+	// Required request parameter is missing
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public ResponseEntity<ApiErrorResponse> handleMissingParameter(MissingServletRequestParameterException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Required request parameter is missing: " + ex.getParameterName(),
-                request
-        );
-    }
-    
-    @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<ApiErrorResponse> handleMissingPart(
-            MissingServletRequestPartException ex,
-            HttpServletRequest request) {
+		return buildResponse(HttpStatus.BAD_REQUEST, "Required request parameter is missing: " + ex.getParameterName(),
+				request);
+	}
 
-        // Return your standard ApiErrorResponse with HTTP 400.
-    		return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Required request part(file) is missing: " + ex.getRequestPartName(),
-                request
-        );
-    }
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ApiErrorResponse> handleMissingPart(MissingServletRequestPartException ex,
+			HttpServletRequest request) {
 
-    // Database constraint violations
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex,
-            HttpServletRequest request) {
+		// Return your standard ApiErrorResponse with HTTP 400.
+		return buildResponse(HttpStatus.BAD_REQUEST,
+				"Required request part(file) is missing: " + ex.getRequestPartName(), request);
+	}
 
-        log.warn(
-                "Database constraint violation on {}",
-                request.getRequestURI(),
-                ex
-        );
+	// Database constraint violations
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                "The request conflicts with existing data or a database constraint",
-                request
-        );
-    }
+		log.warn("Database constraint violation on {}", request.getRequestURI(), ex);
 
-    // Uploaded file exceeds configured size
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(
-            MaxUploadSizeExceededException ex,
-            HttpServletRequest request) {
+		return buildResponse(HttpStatus.CONFLICT, "The request conflicts with existing data or a database constraint",
+				request);
+	}
 
-        return buildResponse(
-                HttpStatus.PAYLOAD_TOO_LARGE,
-                "Uploaded file exceeds the maximum allowed size",
-                request
-        );
-    }
+	// Uploaded file exceeds configured size
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiErrorResponse> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex,
+			HttpServletRequest request) {
 
-    // Exceptions with an explicitly specified HTTP status
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<ApiErrorResponse> handleResponseStatusException(
-            ResponseStatusException ex,
-            HttpServletRequest request) {
+		return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE, "Uploaded file exceeds the maximum allowed size", request);
+	}
 
-        String message = ex.getReason() != null
-                ? ex.getReason()
-                : "The request could not be processed";
+	// Exceptions with an explicitly specified HTTP status
+	@ExceptionHandler(ResponseStatusException.class)
+	public ResponseEntity<ApiErrorResponse> handleResponseStatusException(ResponseStatusException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                ex.getStatusCode(),
-                message,
-                request
-        );
-    }
-    
- // Invalid request parameter type, such as abc instead of a Long ID
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
-            MethodArgumentTypeMismatchException ex,
-            HttpServletRequest request) {
+		String message = ex.getReason() != null ? ex.getReason() : "The request could not be processed";
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Invalid value for request parameter: " + ex.getName(),
-                request
-        );
-    }
+		return buildResponse(ex.getStatusCode(), message, request);
+	}
 
-    // Unsupported HTTP method
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(
-            HttpRequestMethodNotSupportedException ex,
-            HttpServletRequest request) {
+	// Invalid request parameter type, such as abc instead of a Long ID
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.METHOD_NOT_ALLOWED,
-                "HTTP method is not supported for this endpoint",
-                request
-        );
-    }
+		return buildResponse(HttpStatus.BAD_REQUEST, "Invalid value for request parameter: " + ex.getName(), request);
+	}
 
-    // Unsupported request Content-Type
-    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    public ResponseEntity<ApiErrorResponse> handleMediaTypeNotSupported(
-            HttpMediaTypeNotSupportedException ex,
-            HttpServletRequest request) {
+	// Unsupported HTTP method
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ApiErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "Unsupported request content type",
-                request
-        );
-    }
+		return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "HTTP method is not supported for this endpoint", request);
+	}
 
-    // Other multipart parsing errors
-    @ExceptionHandler(MultipartException.class)
-    public ResponseEntity<ApiErrorResponse> handleMultipartException(
-            MultipartException ex,
-            HttpServletRequest request) {
+	// Unsupported request Content-Type
+	@ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+	public ResponseEntity<ApiErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex,
+			HttpServletRequest request) {
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Unable to process multipart request",
-                request
-        );
-    }
+		return buildResponse(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported request content type", request);
+	}
 
-    // Unexpected exceptions
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiErrorResponse> handleUnexpectedException(
-            Exception ex,
-            HttpServletRequest request) {
+	// Other multipart parsing errors
+	@ExceptionHandler(MultipartException.class)
+	public ResponseEntity<ApiErrorResponse> handleMultipartException(MultipartException ex,
+			HttpServletRequest request) {
 
-        log.error(
-                "Unexpected exception while processing {}",
-                request.getRequestURI(),
-                ex
-        );
+		return buildResponse(HttpStatus.BAD_REQUEST, "Unable to process multipart request", request);
+	}
 
-        return buildResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected server error occurred",
-                request
-        );
-    }
+	// Unexpected exceptions
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ApiErrorResponse> handleUnexpectedException(Exception ex, HttpServletRequest request) {
 
-    // Common response builder
-    private ResponseEntity<ApiErrorResponse> buildResponse(
-            HttpStatusCode status,
-            String message,
-            HttpServletRequest request) {
+		log.error("Unexpected exception while processing {}", request.getRequestURI(), ex);
 
-        return buildResponse(status, message, request, Map.of());
-    }
+		return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected server error occurred", request);
+	}
 
-    private ResponseEntity<ApiErrorResponse> buildResponse(
-            HttpStatusCode status,
-            String message,
-            HttpServletRequest request,
-            Map<String, String> validationErrors) {
+	// Common response builder
+	private ResponseEntity<ApiErrorResponse> buildResponse(HttpStatusCode status, String message,
+			HttpServletRequest request) {
 
-        HttpStatus resolvedStatus = HttpStatus.resolve(status.value());
+		return buildResponse(status, message, request, Map.of());
+	}
 
-        String error = resolvedStatus != null
-                ? resolvedStatus.getReasonPhrase()
-                : "HTTP Error";
+	private ResponseEntity<ApiErrorResponse> buildResponse(HttpStatusCode status, String message,
+			HttpServletRequest request, Map<String, String> validationErrors) {
 
-        ApiErrorResponse response = new ApiErrorResponse(
-                Instant.now(),
-                status.value(),
-                error,
-                message,
-                request.getRequestURI(),
-                validationErrors
-        );
+		HttpStatus resolvedStatus = HttpStatus.resolve(status.value());
 
-        return ResponseEntity.status(status).body(response);
-    }
+		String error = resolvedStatus != null ? resolvedStatus.getReasonPhrase() : "HTTP Error";
+
+		ApiErrorResponse response = new ApiErrorResponse(Instant.now(), status.value(), error, message,
+				request.getRequestURI(), validationErrors);
+
+		return ResponseEntity.status(status).body(response);
+	}
 }

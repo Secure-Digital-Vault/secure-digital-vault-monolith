@@ -42,18 +42,18 @@ public class User {
 //	@JsonProperty(defaultValue = "true")
 	@Column(nullable = false)
 	private boolean enabled = true;
-	
+
 	@Column(nullable = false, updatable = false)
 	private LocalDateTime createdAt;
-	
+
 	@Column(nullable = false)
 	private LocalDateTime updatedAt;
 
 	@PrePersist
 	protected void onCreate() {
 		LocalDateTime now = LocalDateTime.now();
-        createdAt = now;
-        updatedAt = now;
+		createdAt = now;
+		updatedAt = now;
 	}
 
 	@PreUpdate

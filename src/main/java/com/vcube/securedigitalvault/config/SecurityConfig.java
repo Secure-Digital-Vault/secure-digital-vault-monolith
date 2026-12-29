@@ -35,16 +35,13 @@ public class SecurityConfig {
 
 		return http.build();
 	}
-	
+
 	@Bean
 	public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
 
-	    UserDetails devUser = org.springframework.security.core.userdetails.User
-	            .withUsername("vaultdev")
-	            .password(passwordEncoder.encode("VaultDev@123"))
-	            .roles("USER")
-	            .build();
+		UserDetails devUser = org.springframework.security.core.userdetails.User.withUsername("vaultdev")
+				.password(passwordEncoder.encode("VaultDev@123")).roles("USER").build();
 
-	    return new InMemoryUserDetailsManager(devUser);
+		return new InMemoryUserDetailsManager(devUser);
 	}
 }

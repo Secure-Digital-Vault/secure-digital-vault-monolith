@@ -20,148 +20,119 @@ import jakarta.annotation.PostConstruct;
 @Service
 public class FileStorageService {
 
-    private final Path rootLocation;
+	private final Path rootLocation;
 
-    public FileStorageService(
-            @Value("${app.file-storage.location}") String storageLocation) {
+	public FileStorageService(@Value("${app.file-storage.location}") String storageLocation) {
 
-        this.rootLocation = Paths.get(storageLocation)
-                .toAbsolutePath()
-                .normalize();
-    }
+		this.rootLocation = Paths.get(storageLocation).toAbsolutePath().normalize();
+	}
 
-    // Create the root storage directory when the application starts
-    @PostConstruct
-    public void init() {
+	// Create the root storage directory when the application starts
+	@PostConstruct
+	public void init() {
 
-        try {
-            Files.createDirectories(rootLocation);
+		try {
+			Files.createDirectories(rootLocation);
 
-        } catch (IOException ex) {
+		} catch (IOException ex) {
 
-            throw new IllegalStateException(
-                    "Could not initialize file storage directory",
-                    ex
-            );
-        }
-    }
+			throw new IllegalStateException("Could not initialize file storage directory", ex);
+		}
+	}
 
-    // Store an uploaded file
-    public StoredFile store(
-            Long ownerId,
-            MultipartFile file,
-            ValidatedFile validatedFile) {
+	// Store an uploaded file
+	public StoredFile store(Long ownerId, MultipartFile file, ValidatedFile validatedFile) {
 
-        // Create a separate directory for each user
-        Path userDirectory = rootLocation
-                .resolve("user-" + ownerId)
-                .normalize();
+		// Create a separate directory for each user
+		Path userDirectory = rootLocation.resolve("user-" + ownerId).normalize();
 
-        if (!userDirectory.startsWith(rootLocation)) {
-            throw new IllegalArgumentException("Invalid storage directory");
-        }
+		if (!userDirectory.startsWith(rootLocation)) {
+			throw new IllegalArgumentException("Invalid storage directory");
+		}
 
-        // Generate a unique filename
-        String storedName = UUID.randomUUID().toString()
-                + validatedFile.extension();
+		// Generate a unique filename
+		String storedName = UUID.randomUUID().toString() + validatedFile.extension();
 
-        Path targetLocation = userDirectory
-                .resolve(storedName)
-                .normalize();
+		Path targetLocation = userDirectory.resolve(storedName).normalize();
 
-        if (!targetLocation.startsWith(userDirectory)) {
-            throw new IllegalArgumentException("Invalid file path");
-        }
+		if (!targetLocation.startsWith(userDirectory)) {
+			throw new IllegalArgumentException("Invalid file path");
+		}
 
-        try {
+		try {
 
-            // Create the user's directory if it does not exist
-            Files.createDirectories(userDirectory);
+			// Create the user's directory if it does not exist
+			Files.createDirectories(userDirectory);
 
-            // Copy uploaded contents to permanent storage
-            try (InputStream inputStream = file.getInputStream()) {
-                Files.copy(inputStream, targetLocation);
-            }
+			// Copy uploaded contents to permanent storage
+			try (InputStream inputStream = file.getInputStream()) {
+				Files.copy(inputStream, targetLocation);
+			}
 
-            // Store a relative path in the database
-            String relativePath = "user-" + ownerId + "/" + storedName;
+			// Store a relative path in the database
+			String relativePath = "user-" + ownerId + "/" + storedName;
 
-            return new StoredFile(storedName, relativePath);
+			return new StoredFile(storedName, relativePath);
 
-        } catch (IOException ex) {
+		} catch (IOException ex) {
 
-            // Remove any incomplete file created during the failed operation
-            try {
-                Files.deleteIfExists(targetLocation);
-            } catch (IOException cleanupException) {
-                ex.addSuppressed(cleanupException);
-            }
+			// Remove any incomplete file created during the failed operation
+			try {
+				Files.deleteIfExists(targetLocation);
+			} catch (IOException cleanupException) {
+				ex.addSuppressed(cleanupException);
+			}
 
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Could not store uploaded file",
-                    ex
-            );
-        }
-    }
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store uploaded file", ex);
+		}
+	}
 
-    // Load a file for downloading
-    public Resource loadAsResource(String relativePath) {
+	// Load a file for downloading
+	public Resource loadAsResource(String relativePath) {
 
-        Path fileLocation = resolvePath(relativePath);
+		Path fileLocation = resolvePath(relativePath);
 
-        if (!Files.isRegularFile(fileLocation)
-                || !Files.isReadable(fileLocation)) {
+		if (!Files.isRegularFile(fileLocation) || !Files.isReadable(fileLocation)) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Stored file was not found");
-        }
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Stored file was not found");
+		}
 
-        return new FileSystemResource(fileLocation);
-    }
+		return new FileSystemResource(fileLocation);
+	}
 
-    // Delete a stored file
-    public void delete(String relativePath) {
+	// Delete a stored file
+	public void delete(String relativePath) {
 
-        Path fileLocation = resolvePath(relativePath);
+		Path fileLocation = resolvePath(relativePath);
 
-        try {
-            Files.deleteIfExists(fileLocation);
+		try {
+			Files.deleteIfExists(fileLocation);
 
-        } catch (IOException ex) {
+		} catch (IOException ex) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Could not delete stored file",
-                    ex
-            );
-        }
-    }
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not delete stored file", ex);
+		}
+	}
 
-    // Resolve a relative database path safely
+	// Resolve a relative database path safely
 //    helper method
-    private Path resolvePath(String relativePath) {
+	private Path resolvePath(String relativePath) {
 
-        if (relativePath == null || relativePath.isBlank()) {
-            throw new IllegalArgumentException("Invalid storage path");
-        }
+		if (relativePath == null || relativePath.isBlank()) {
+			throw new IllegalArgumentException("Invalid storage path");
+		}
 
-        Path fileLocation = rootLocation
-                .resolve(relativePath)
-                .normalize();
+		Path fileLocation = rootLocation.resolve(relativePath).normalize();
 
-        // Prevent paths from escaping the storage root
-        if (!fileLocation.startsWith(rootLocation)) {
-            throw new IllegalArgumentException("Invalid storage path");
-        }
+		// Prevent paths from escaping the storage root
+		if (!fileLocation.startsWith(rootLocation)) {
+			throw new IllegalArgumentException("Invalid storage path");
+		}
 
-        return fileLocation;
-    }
+		return fileLocation;
+	}
 
-    // Information returned after a successful storage operation
-    public record StoredFile(
-            String storedName,
-            String relativePath) {
-    }
+	// Information returned after a successful storage operation
+	public record StoredFile(String storedName, String relativePath) {
+	}
 }
