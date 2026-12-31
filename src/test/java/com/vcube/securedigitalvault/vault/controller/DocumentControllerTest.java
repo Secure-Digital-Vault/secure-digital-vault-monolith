@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -94,6 +95,8 @@ class DocumentControllerTest {
         mockMvc.perform(multipart("/api/documents")
                 .file(file))
                 .andExpect(status().isBadRequest());
+        
+        verify(documentService, never()).uploadDocument(eq(1L), any());
     }
 
     @Test
@@ -181,5 +184,7 @@ class DocumentControllerTest {
 
         mockMvc.perform(delete("/api/documents/1"))
                 .andExpect(status().isBadRequest());
+        
+        verify(documentService, never()).deleteDocument(1L, 1L);
     }
 }
